@@ -154,13 +154,66 @@ Ask departments for five demos each. Dev is drafting the judging criteria. Depen
 - **Frontend (`public/app.js`):**
   - Added manager-only **Delete task** action with an inline confirmation step (optional reason + **Confirm delete** button) for non-approved tasks; closes the modal and refreshes the board snapshot immediately.
 
-### F. Automated Test Suite (`test/`)
-All checks and tests run with `CLUB_DB=:memory:` via Node's built-in `node:test` runner (zero external dependencies):
-- **`npm.cmd run check`** (`node src/check.cjs`): `Node 26.15.0` (passed)
-- **Syntax checks** (`node --check` on `src/store.mjs`, `src/planner.mjs`, `src/server.mjs`, `public/app.js`): all passed
-- **Test files (30 / 30 passing, 0 failed, 0 skipped):**
-  - `test/readiness-dates.test.mjs` — approved-only progress, zero-task events, blocked/unassigned/overdue essential tasks, all-approved `Ready`, non-essential blocked `In planning`, all 3 seeded events, IST vs UTC date formatting, and DOM/CSS consistency.
-  - `test/review.test.mjs` — non-manager `403`, self-review `403`, unassigned/non-submitted `409`, blank feedback `400`, `changes_requested` -> resubmit -> `approved` flow, and legacy SQLite migration.
-  - `test/assignment.test.mjs` — `createTask` with valid/invalid `ownerId`, non-manager `403`, assign/reassign/unassign, and `409` on `submitted`/`approved`.
-  - `test/delete.test.mjs` — non-manager `403`, unknown ID `404`, approved task `409`, soft delete updates readiness & `task_count`, `'deleted'` activity log, UTC `deleted_at`, and re-delete `409`.
+### F. Meeting-Notes Importer (`public/notes.js`, `public/index.html`, `public/app.js`, `public/style.css`, `src/server.mjs`)
+- **Pure Rule-Based Parser (`public/notes.js`):**
+  - Extracted `draftsFromNotes(notes, snapshot)` and `SAMPLE_NOTES` into a shared ES module served at `/notes.js` in `src/server.mjs`.
+  - Parses task drafts offline (no LLM or network calls): matches team member names (`ownerId`), parses `by <Month> <Day>` due dates (defaulting to `event.day` with a flag when missing), detects essential keywords (`must`, `essential`, `critical`, `venue`, `required`), flags tentative/conditional/duplicate items, skips non-task sentences into `skipped`, and returns `{ drafts: [], skipped: [] }` for empty input.
+- **UI & Approval Flow (`public/index.html`, `public/app.js`, `public/style.css`):**
+  - Added manager-only **Import notes** button (`#import-notes`) and `<dialog id="notes-dialog">` (`#notes-form`, `#notes-text`, `#close-notes`, `#notes-status`, `#draft-list`). *(Note: `#load-sample` button was removed per user request so users paste notes directly.)*
+  - Each draft card renders editable title, owner `<select>`, due date input, essential checkbox, and **Approve** / **Discard** buttons (using `textContent`, no `innerHTML`).
+  - Nothing is auto-created: clicking **Approve** disables the button against double-clicks, calls `POST /api/events/:id/tasks` with `ownerId`, refreshes the board & readiness, and removes the card from the draft list.
+
+### G. Rule-Based Planning Assistant (`src/planner.mjs`, `src/server.mjs`, `public/index.html`, `public/app.js`, `public/style.css`)
+- **Backend (`POST /api/assistant`):**
+  - Added `askAssistant(eventId, actor, question, today)` in `src/planner.mjs` and `POST /api/assistant` in `src/server.mjs` (requires valid session cookie, excludes soft-deleted tasks).
+  - Supports 4 deterministic intents (via exact prompt or keyword matching):
+    - **`risk`** (`risk`, `blocked`, `overdue`, `unassigned`): blocked essential tasks, unassigned essential tasks, overdue tasks (`due < today` UTC), and days remaining until `event.day`.
+    - **`review`** (`review`, `submitted`, `approve`, `sign-off`): submitted tasks and their owners.
+    - **`today`** (`today`, `first`, `priority`, `next`, `urgent`): top 3–5 prioritized tasks (blocked essential -> unassigned essential -> overdue -> review pending -> due soon).
+    - **`workload`** (`workload`, `overloaded`, `who`, `busy`): active task counts (`open`, `blocked`, `changes_requested`) per member, sorted highest first.
+  - Unknown questions return `"Try one of these questions:"` and the 4 supported options.
+- **Frontend (`#assistant`):**
+  - Renamed header button to **Planning assistant** (`#ask-ai`).
+  - Added 4 quick-question buttons (`What is at risk?`, `What needs review?`, `What to do today?`, `Team workload`), free-text input, clickable task items (clicking opens that task's detail dialog), and the `"Based on this event's task data."` footer note.
+
+### H. Project Overview: Architecture, Roles, Routes & Tests
+- **Stack:** Node.js `>=22.13.0` (tested on `Node 26.15.0`), built-in `node:sqlite`, vanilla HTML/CSS/ES modules, zero npm dependencies.
+- **Demo Accounts (`<id>@club.test` / `clubdesk-demo`):**
+  - Managers (`Secretary` / `Event lead`): `riya` (Secretary), `ananya` (Event lead).
+  - Team members: `aditi` (Operations), `meera` (Registration), `rohan` (Design and outreach), `dev` (Technical coordinator).
+- **Database Tables (`src/store.mjs`, `src/auth.mjs`):**
+  - `events`, `people`, `tasks` (with `status` in `open | blocked | submitted | changes_requested | approved`, `feedback`, `deleted_at`, `deleted_by`), `activity`, `accounts`, `sessions`.
+- **API Endpoints (`src/server.mjs`):**
+  - `GET /api/session`, `POST /api/login`, `POST /api/logout`
+  - `GET /api/events`, `POST /api/events`, `GET /api/events/:id`, `POST /api/events/:id/tasks`
+  - `POST /api/tasks/:id`, `POST /api/tasks/:id/submission`, `POST /api/tasks/:id/assignment`, `POST /api/tasks/:id/review`, `POST /api/tasks/:id/delete`
+  - `POST /api/assistant`
+- **Automated Test Suite (`package.json` `"test": "node --test test/*.test.mjs"`):**
+  - `npm.cmd run check` (`node src/check.cjs`): `Node 26.15.0` (passed)
+  - `npm.cmd test`: **44 / 44 tests passing** (`0` failed, `0` skipped) across 6 test files:
+    - `test/readiness-dates.test.mjs` — approved-only progress, zero-task events, blocked/unassigned/overdue essential tasks, all-approved `Ready`, non-essential blocked `In planning`, all 3 seeded events, IST vs UTC date formatting, DOM/CSS consistency.
+    - `test/review.test.mjs` — non-manager `403`, self-review `403`, unassigned/non-submitted `409`, blank feedback `400`, `changes_requested` -> resubmit -> `approved` flow, legacy SQLite migration.
+    - `test/assignment.test.mjs` — `createTask` with valid/invalid `ownerId`, non-manager `403`, assign/reassign/unassign, `409` on `submitted`/`approved`.
+    - `test/delete.test.mjs` — non-manager `403`, unknown ID `404`, approved task `409`, soft delete updates readiness & `task_count`, `'deleted'` activity log, UTC `deleted_at`, re-delete `409`.
+    - `test/importer.test.mjs` — rule-based `draftsFromNotes`, owner matching, essential keyword detection, non-task skipping, empty/random text handling, unassigned essential task creation, empty due `400`, HTML ID checks.
+    - `test/assistant.test.mjs` — `risk`, `review`, `today`, `workload`, unknown question suggestions, soft-deleted task exclusion, `401` logged-out auth check, UI element checks.
+
+---
+
+## 8. Final Implementation Checklist & Scope Notes
+
+- **Done:**
+  - Honest event readiness (`approved`-only percentage, `At risk` / `Ready` / `In planning`, human-readable reason)
+  - Activity dates formatted in `Asia/Kolkata` while keeping due dates in `UTC`
+  - Task approval & review system (`POST /api/tasks/:id/review`, `changes_requested` status, separate `feedback` column, owner resubmission)
+  - Task assignment & reassignment (`createTask` `ownerId`, `POST /api/tasks/:id/assignment`, grey `Unassigned` badge, `Essential · Needs owner` flag)
+  - Blocker reporting & unblocking/resubmitting flow
+  - Task soft delete (`deleted_at`, `deleted_by`, `POST /api/tasks/:id/delete`, inline confirmation, excluded from counts/readiness)
+  - Rule-based meeting-notes importer (`public/notes.js`, `Import notes` dialog, `Approve` / `Discard` per draft)
+  - Rule-based planning assistant (`POST /api/assistant`, `risk` / `review` / `today` / `workload`, clickable task items)
+  - In-app **"Needs your action"** panel (`GET /api/me/actions`, header badge, `"You're all caught up."` empty state)
+  - Bug fixes: `#7` empty events safe handling in `openWorkspace()`, `#10` bodyless `POST /api/logout`, `#12` closing `#assistant` and `#notes-dialog` in `showLogin()`
+- **Not done on purpose:** rate limiting, shared demo password, HTTPS Origin handling, conflict radar.
+
+
 

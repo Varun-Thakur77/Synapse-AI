@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,12 +8,16 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" type="module"></script>
 </head>
+
 <body>
   <section id="login" class="login-layout" hidden>
     <div class="login-cover">
       <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span> Club Desk</div>
-      <div><p class="eyebrow">Campus Circle · Event operations</p><h1>Know what’s ready<br>for event day.</h1>
-      <p>Plan events, see who owns the work, and follow submissions and blockers.</p></div>
+      <div>
+        <p class="eyebrow">Campus Circle · Event operations</p>
+        <h1>Know what’s ready<br>for event day.</h1>
+        <p>Plan events, see who owns the work, and follow submissions and blockers.</p>
+      </div>
       <p class="cover-foot">Campus Circle · Events and volunteers</p>
     </div>
     <div class="login-panel">
@@ -25,7 +30,8 @@
           <p id="login-error" class="error" role="alert"></p>
           <button class="primary" type="submit">Sign in</button>
         </form>
-        <div id="demo-accounts"><h3>Try a demo account</h3>
+        <div id="demo-accounts">
+          <h3>Try a demo account</h3>
           <button type="button" data-account="riya">Secretary</button>
           <button type="button" data-account="ananya">Event lead</button>
           <button type="button" data-account="aditi">Team member</button>
@@ -38,7 +44,9 @@
       <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span> Club Desk</div>
       <div class="org">Campus Circle</div>
       <div class="event-nav">
-        <div class="side-heading"><h2>Events</h2><button id="new-event" type="button" aria-label="New event" title="New event" hidden>+</button></div>
+        <div class="side-heading">
+          <h2>Events</h2><button id="new-event" type="button" aria-label="New event" title="New event" hidden>+</button>
+        </div>
         <nav id="event-list" aria-label="Events"></nav>
       </div>
       <div class="account">
@@ -48,21 +56,43 @@
       </div>
     </aside>
     <main class="main">
-      <div class="overline"><span>Workspace / Events</span><span id="event-date"></span></div>
+      <div class="overline"><span>Workspace / Events <span id="action-badge" class="pill open" hidden></span></span><span id="event-date"></span></div>
       <p id="notice" class="notice" role="status"></p>
+      <section id="needs-action" class="panel" hidden aria-labelledby="needs-action-heading">
+        <div class="panel-top">
+          <h2 id="needs-action-heading">Needs your action</h2>
+          <span id="action-count" class="pill open"></span>
+        </div>
+        <ul id="action-list" class="records"></ul>
+      </section>
+      <section id="no-events" class="panel empty" hidden></section>
       <section id="event-board" hidden aria-labelledby="event-title">
         <header class="event-header">
-          <div><p id="event-status" class="pill"></p><h1 id="event-title"></h1><p id="goal"></p></div>
+          <div>
+            <p id="event-status" class="pill"></p>
+            <h1 id="event-title"></h1>
+            <p id="goal"></p>
+          </div>
           <div class="event-actions">
-            <button id="ask-ai" type="button" aria-haspopup="dialog">Ask AI</button>
+            <button id="ask-ai" type="button" aria-haspopup="dialog">Planning assistant</button>
+            <button id="import-notes" type="button" aria-haspopup="dialog" hidden>Import notes</button>
             <button id="new-task" class="primary" type="button" hidden>+ Add task</button>
           </div>
         </header>
         <div class="metrics">
-          <article class="metric"><h2>Readiness</h2><strong id="progress"></strong><progress id="progress-bar" max="100"></progress><span id="readiness-reason"></span></article>
-          <article class="metric"><h2>Approved</h2><strong id="approved"></strong><span>Tasks signed off</span></article>
-          <article class="metric"><h2>Awaiting review</h2><strong id="review"></strong><span>Submissions to check</span></article>
-          <article class="metric"><h2>Blocked</h2><strong id="blocked"></strong><span>Tasks that need attention</span></article>
+          <article class="metric">
+            <h2>Readiness</h2><strong id="progress"></strong><progress id="progress-bar" max="100"></progress><span
+              id="readiness-reason"></span>
+          </article>
+          <article class="metric">
+            <h2>Approved</h2><strong id="approved"></strong><span>Tasks signed off</span>
+          </article>
+          <article class="metric">
+            <h2>Awaiting review</h2><strong id="review"></strong><span>Submissions to check</span>
+          </article>
+          <article class="metric">
+            <h2>Blocked</h2><strong id="blocked"></strong><span>Tasks that need attention</span>
+          </article>
         </div>
         <nav class="views" id="views" aria-label="Event views">
           <button type="button" data-view="board" aria-pressed="true">Task board</button>
@@ -70,27 +100,48 @@
           <button type="button" data-view="history" aria-pressed="false">Activity</button>
         </nav>
         <section id="board" class="panel" aria-labelledby="board-heading">
-          <div class="panel-top"><h2 id="board-heading">Tasks</h2>
+          <div class="panel-top">
+            <h2 id="board-heading">Tasks</h2>
             <div class="filters">
               <input id="task-search" type="search" placeholder="Search tasks" aria-label="Search tasks">
               <select id="task-filter" aria-label="Filter tasks">
-                <option value="">All statuses</option><option value="mine">My tasks</option><option value="open">Open</option>
-                <option value="blocked">Blocked</option><option value="submitted">Awaiting review</option>
-                <option value="changes_requested">Changes requested</option><option value="approved">Approved</option>
+                <option value="">All statuses</option>
+                <option value="mine">My tasks</option>
+                <option value="open">Open</option>
+                <option value="blocked">Blocked</option>
+                <option value="submitted">Awaiting review</option>
+                <option value="changes_requested">Changes requested</option>
+                <option value="approved">Approved</option>
               </select>
             </div>
           </div>
-          <div class="table-scroll"><table>
-            <thead><tr><th scope="col">Task</th><th scope="col">Owner</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Details</span></th></tr></thead>
-            <tbody id="tasks"></tbody>
-          </table></div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Task</th>
+                  <th scope="col">Owner</th>
+                  <th scope="col">Due</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="sr-only">Details</span></th>
+                </tr>
+              </thead>
+              <tbody id="tasks"></tbody>
+            </table>
+          </div>
           <p id="empty" class="empty" hidden></p>
         </section>
         <section id="team" class="panel" hidden aria-labelledby="team-heading">
-          <div class="panel-top"><h2 id="team-heading">Club team</h2></div><ul id="people" class="records"></ul>
+          <div class="panel-top">
+            <h2 id="team-heading">Club team</h2>
+          </div>
+          <ul id="people" class="records"></ul>
         </section>
         <section id="history" class="panel" hidden aria-labelledby="history-heading">
-          <div class="panel-top"><h2 id="history-heading">Event activity</h2></div><ol id="activity" class="records"></ol>
+          <div class="panel-top">
+            <h2 id="history-heading">Event activity</h2>
+          </div>
+          <ol id="activity" class="records"></ol>
         </section>
       </section>
     </main>
@@ -102,18 +153,44 @@
         <button id="close-assistant" type="button" aria-label="Close planning assistant">×</button>
       </div>
       <p id="assistant-context"></p>
-      <label>Your question<textarea id="assistant-question" rows="3" maxlength="400" required></textarea></label>
+      <div id="assistant-prompts" class="assistant-prompts">
+        <button type="button" data-prompt="risk">What is at risk?</button>
+        <button type="button" data-prompt="review">What needs review?</button>
+        <button type="button" data-prompt="today">What to do today?</button>
+        <button type="button" data-prompt="workload">Team workload</button>
+      </div>
+      <label>Ask a question<input id="assistant-question" type="text" maxlength="400" placeholder="Type risk, review, today, workload..." required></label>
       <p class="error" id="assistant-status" role="status"></p>
+      <div id="assistant-answer" class="task-note" hidden></div>
+      <p id="assistant-note" class="task-meta" hidden>Based on this event's task data.</p>
       <div class="dialog-actions"><button type="submit" class="primary">Ask assistant</button></div>
+    </form>
+  </dialog>
+  <dialog id="notes-dialog" aria-labelledby="notes-title">
+    <form id="notes-form">
+      <div class="dialog-top">
+        <h2 id="notes-title">Import meeting notes</h2>
+        <button id="close-notes" type="button" aria-label="Close import notes">×</button>
+      </div>
+      <label>Meeting notes<textarea id="notes-text" rows="5"
+          placeholder="Paste meeting notes here..."></textarea></label>
+      <div class="dialog-actions">
+        <button type="submit" class="primary">Find tasks</button>
+      </div>
+      <p id="notes-status" class="task-meta" role="status"></p>
+      <ul id="draft-list" class="records"></ul>
     </form>
   </dialog>
   <dialog id="editor">
     <form id="editor-form">
-      <div class="dialog-top"><h2 id="editor-title"></h2><button id="close-editor" type="button" aria-label="Close dialog">×</button></div>
+      <div class="dialog-top">
+        <h2 id="editor-title"></h2><button id="close-editor" type="button" aria-label="Close dialog">×</button>
+      </div>
       <div id="editor-fields"></div>
       <p id="editor-error" class="error" role="alert"></p>
       <div class="dialog-actions" id="editor-actions"></div>
     </form>
   </dialog>
 </body>
+
 </html>

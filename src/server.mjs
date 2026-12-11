@@ -1,9 +1,14 @@
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
-import { assignTask, createEvent, createTask, deleteTask, getEvent, listEvents, PlannerError, reviewTask, updateTask } from './planner.mjs'
+import { askAssistant, assignTask, createEvent, createTask, deleteTask, getEvent, listEvents, myActions, PlannerError, reviewTask, updateTask } from './planner.mjs'
 import { actorFor, signIn, signOut } from './auth.mjs'
 
-const types = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] }
+const types = {
+  '/': ['index.html', 'text/html'],
+  '/app.js': ['app.js', 'text/javascript'],
+  '/notes.js': ['notes.js', 'text/javascript'],
+  '/style.css': ['style.css', 'text/css']
+}
 const staticFiles = new Map(Object.entries(types).map(([path, [file, type]]) => [
   path, [readFileSync(new URL('../public/' + file, import.meta.url)), type]
 ]))
@@ -53,14 +58,18 @@ createServer(async (request, response) => {
     if (!pathname.startsWith('/api/')) return send(response, 404, { error: 'Route not found.' })
     const actor = actorFor(request)
     if (method === 'GET' && pathname === '/api/session') return send(response, 200, actor)
+    if (method === 'GET' && pathname === '/api/me/actions') return send(response, 200, myActions(actor))
     if (method === 'POST' && pathname === '/api/logout') {
-      await readJson(request)
       signOut(request, response)
       return send(response, 200, { signedOut: true })
     }
     if (method === 'GET' && pathname === '/api/events') return send(response, 200, listEvents())
     if (method === 'POST' && pathname === '/api/events') {
       return send(response, 201, createEvent(actor, await readJson(request)))
+    }
+    if (method === 'POST' && pathname === '/api/assistant') {
+      const payload = await readJson(request)
+      return send(response, 200, askAssistant(payload.eventId, actor, payload.question))
     }
     const eventPath = pathname.match(/^\/api\/events\/([\w-]+)(\/tasks)?$/)
     if (eventPath && method === 'GET' && !eventPath[2]) return send(response, 200, getEvent(eventPath[1]))

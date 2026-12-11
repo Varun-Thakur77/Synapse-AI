@@ -233,3 +233,175 @@ export function deleteTask(actor, taskId, reason) {
     return getEvent(task.event_id)
   })
 }
+
+export function askAssistant(eventId, actor, question, today = new Date().toISOString().slice(0, 10)) {
+  if (typeof eventId !== 'string' || !eventId.trim()) {
+    throw new PlannerError(400, 'Choose an event first.')
+  }
+  const prompt = requiredText(question, 'Question', 400).toLowerCase()
+  const { event, people, tasks } = getEvent(eventId)
+  const ownerNames = new Map(people.map(p => [p.id, p.name]))
+  const daysLeft = Math.round((new Date(event.day + 'T00:00:00Z') - new Date(today + 'T00:00:00Z')) / 86400000)
+  const daysText = daysLeft > 0 ? daysLeft + ' days until event day.' : daysLeft === 0 ? 'Event day is today.' : Math.abs(daysLeft) + ' days past event day.'
+
+  let intent = null
+  if (prompt === 'risk' || /\b(risk|blocked|blocker|overdue|unassigned|behind)\b/.test(prompt)) intent = 'risk'
+  else if (prompt === 'review' || /\b(review|submitted|approve|sign-?off|pending)\b/.test(prompt)) intent = 'review'
+  else if (prompt === 'today' || /\b(today|first|priority|priorities|next|urgent|now|focus)\b/.test(prompt)) intent = 'today'
+  else if (prompt === 'workload' || /\b(workload|overloaded|who|busy|capacity|team)\b/.test(prompt)) intent = 'workload'
+
+  if (!intent) {
+    return {
+      answer: [
+        'Try one of these questions:',
+        '• risk — blocked, unassigned, or overdue tasks',
+        '• review — submitted tasks waiting for sign-off',
+        '• today — top 3–5 priorities right now',
+        '• workload — active tasks per team member'
+      ],
+      items: [],
+      suggestions: ['risk', 'review', 'today', 'workload']
+    }
+  }
+
+  if (intent === 'risk') {
+    const blockedEss = tasks.filter(t => t.essential && t.status === 'blocked')
+    const unassignedEss = tasks.filter(t => t.essential && !t.owner_id)
+    const overdue = tasks.filter(t => t.due < today && t.status !== 'approved')
+    const seen = new Set()
+    const items = []
+    const pushItem = (t, reason) => {
+      if (seen.has(t.id)) return
+      seen.add(t.id)
+      items.push({ id: t.id, title: t.title, reason })
+    }
+    for (const t of blockedEss) pushItem(t, 'Essential · Blocked (' + (ownerNames.get(t.owner_id) || 'Unassigned') + ')')
+    for (const t of unassignedEss) pushItem(t, 'Essential · Unassigned (due ' + t.due + ')')
+    for (const t of overdue) pushItem(t, 'Overdue (due ' + t.due + ', ' + t.status + ')')
+    return {
+      answer: [
+        daysText,
+        blockedEss.length + ' blocked essential, ' + unassignedEss.length + ' unassigned essential, ' + overdue.length + ' overdue.'
+      ],
+      items
+    }
+  }
+
+  if (intent === 'review') {
+    const submitted = tasks.filter(t => t.status === 'submitted')
+    const items = submitted.map(t => ({
+      id: t.id,
+      title: t.title,
+      reason: 'Submitted by ' + (ownerNames.get(t.owner_id) || 'Unassigned') + ' · due ' + t.due
+    }))
+    return {
+      answer: [
+        submitted.length
+          ? plural(submitted.length, 'task') + ' awaiting review:'
+          : 'No tasks are awaiting review right now.'
+      ],
+      items
+    }
+  }
+
+  if (intent === 'today') {
+    const rank = t => {
+      if (t.essential && t.status === 'blocked') return 1
+      if (t.essential && !t.owner_id) return 2
+      if (t.due < today && t.status !== 'approved') return 3
+      if (t.status === 'submitted') return 4
+      return 5
+    }
+    const pending = tasks.filter(t => t.status !== 'approved')
+      .sort((a, b) => rank(a) - rank(b) || Number(b.essential) - Number(a.essential) || a.due.localeCompare(b.due))
+      .slice(0, 5)
+    const items = pending.map(t => {
+      const r = rank(t)
+      const label = r === 1 ? 'Blocked essential'
+        : r === 2 ? 'Unassigned essential'
+        : r === 3 ? 'Overdue (due ' + t.due + ')'
+        : r === 4 ? 'Awaiting review (' + (ownerNames.get(t.owner_id) || 'Unassigned') + ')'
+        : 'Due ' + t.due + ' (' + (ownerNames.get(t.owner_id) || 'Unassigned') + ')'
+      return { id: t.id, title: t.title, reason: label }
+    })
+    return {
+      answer: [
+        items.length
+          ? 'Top ' + items.length + ' priorities for ' + event.title + ' (' + daysText + '):'
+          : 'All tasks for ' + event.title + ' are approved!'
+      ],
+      items
+    }
+  }
+
+  // intent === 'workload'
+  const activeStatuses = new Set(['open', 'blocked', 'changes_requested'])
+  const activeTasks = tasks.filter(t => activeStatuses.has(t.status))
+  const counts = people.map(p => ({
+    person: p,
+    count: activeTasks.filter(t => t.owner_id === p.id).length
+  })).sort((a, b) => b.count - a.count || a.person.name.localeCompare(b.person.name))
+  const unassignedCount = activeTasks.filter(t => !t.owner_id).length
+  const answer = counts.map(c => c.person.name + ': ' + plural(c.count, 'active task'))
+  if (unassignedCount) answer.push('Unassigned: ' + plural(unassignedCount, 'active task'))
+  const top = counts[0]
+  const items = top && top.count > 0
+    ? activeTasks.filter(t => t.owner_id === top.person.id).map(t => ({
+      id: t.id,
+      title: t.title,
+      reason: top.person.name + ' · ' + t.status + ' · due ' + t.due
+    }))
+    : []
+  return { answer, items }
+}
+
+export function myActions(actor) {
+  const rows = db.prepare(`
+    SELECT tasks.*, events.title AS event_title, events.day AS event_day
+    FROM tasks
+    JOIN events ON events.id = tasks.event_id
+    WHERE tasks.deleted_at IS NULL
+    ORDER BY tasks.due, tasks.title
+  `).all()
+
+  const items = []
+  const seen = new Set()
+  const addItem = (row, reason) => {
+    if (seen.has(row.id)) return
+    seen.add(row.id)
+    items.push({
+      id: row.id,
+      eventId: row.event_id,
+      eventTitle: row.event_title,
+      title: row.title,
+      due: row.due,
+      status: row.status,
+      essential: Boolean(row.essential),
+      reason,
+      feedback: row.feedback || ''
+    })
+  }
+
+  for (const row of rows) {
+    if (row.owner_id === actor.id && ['open', 'changes_requested', 'blocked'].includes(row.status)) {
+      const reason = row.status === 'changes_requested'
+        ? 'Changes requested'
+        : row.status === 'blocked'
+          ? 'Blocked'
+          : 'Assigned to you'
+      addItem(row, reason)
+    }
+  }
+
+  if (manages(actor)) {
+    for (const row of rows) {
+      if (row.status === 'submitted' && row.owner_id && row.owner_id !== actor.id) {
+        addItem(row, 'Needs your review')
+      } else if (row.essential && !row.owner_id && row.status !== 'approved') {
+        addItem(row, 'Needs an owner')
+      }
+    }
+  }
+
+  return { count: items.length, items }
+}
