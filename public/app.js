@@ -32,6 +32,35 @@ function button(text, handler, className) {
   return item
 }
 
+function svgIcon(paths, className) {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('stroke', 'currentColor')
+  svg.setAttribute('stroke-width', '2')
+  svg.setAttribute('stroke-linecap', 'round')
+  svg.setAttribute('stroke-linejoin', 'round')
+  svg.setAttribute('aria-hidden', 'true')
+  if (className) svg.setAttribute('class', className)
+  for (const d of paths) {
+    const p = document.createElementNS(ns, 'path')
+    p.setAttribute('d', d)
+    svg.append(p)
+  }
+  return svg
+}
+
+function avatarTone(name = '') {
+  let hash = 0
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) % 8
+  return 'avatar-c' + Math.abs(hash)
+}
+
+function avatarNode(name, extraClass = 'owner-avatar') {
+  return node('span', (name || '?')[0].toUpperCase(), extraClass + ' ' + avatarTone(name))
+}
+
 async function api(path, data) {
   const response = await fetch('/api/' + path, data === undefined ? undefined : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
@@ -73,7 +102,9 @@ async function loadActions() {
   countPill.textContent = label
   countPill.className = 'pill ' + (data.count ? 'submitted' : 'approved')
   if (!data.items.length) {
-    list.replaceChildren(node('li', "You're all caught up."))
+    const empty = node('li', undefined, 'caught-up')
+    empty.append(svgIcon(['M20 6L9 17l-5-5']), node('span', "You're all caught up."))
+    list.replaceChildren(empty)
   } else {
     list.replaceChildren(...data.items.map(item => {
       const li = node('li')
@@ -82,14 +113,16 @@ async function loadActions() {
         const task = snapshot?.tasks.find(t => t.id === item.id)
         if (task) showTask(task)
       }, 'action-item')
-      const left = node('div')
+      const left = node('div', undefined, 'action-main')
       left.append(
         node('strong', item.title),
-        node('div', [item.eventTitle, item.reason, 'Due ' + displayDay(item.due)].join(' · '), 'action-meta')
+        node('div', [item.eventTitle, 'Due ' + displayDay(item.due)].join(' · '), 'action-meta')
       )
       if (item.feedback) left.append(node('div', 'Feedback: ' + item.feedback, 'action-meta'))
       const pill = node('span', item.reason, 'pill ' + (item.status === 'blocked' ? 'blocked' : item.status === 'submitted' || item.status === 'changes_requested' ? 'submitted' : 'open'))
-      btn.append(left, pill)
+      const right = node('span', undefined, 'action-right')
+      right.append(pill, svgIcon(['M9 18l6-6-6-6'], 'action-arrow'))
+      btn.append(left, right)
       li.append(btn)
       return li
     }))
@@ -173,19 +206,38 @@ function render(data) {
   byId('progress-bar').value = progress
   byId('progress-bar').setAttribute('aria-label', 'Event readiness')
   byId('readiness-reason').textContent = reason || ''
+  const hero = byId('hero-readiness')
+  if (hero) {
+    hero.className = 'hero-readiness panel ' + (status === 'Ready' ? 'is-ready' : status === 'At risk' ? 'is-risk' : 'is-planning')
+  }
+  const ring = byId('progress-ring')
+  if (ring) ring.style.setProperty('--pct', String(progress))
+  const daysChip = byId('days-chip')
+  if (daysChip) {
+    const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
+    const daysLeft = Math.round((new Date(event.day + 'T00:00:00Z') - new Date(todayIso + 'T00:00:00Z')) / 86400000)
+    daysChip.textContent = daysLeft > 0 ? daysLeft + ' days to event' : daysLeft === 0 ? 'Event day is today' : Math.abs(daysLeft) + ' days past'
+    daysChip.hidden = false
+  }
   const counts = Object.fromEntries(Object.keys(labels).map(status => [status, tasks.filter(task => task.status === status).length]))
   byId('approved').textContent = counts.approved + ' / ' + tasks.length
   byId('review').textContent = counts.submitted
   byId('blocked').textContent = counts.blocked
   byId('people').replaceChildren(...people.map(person => {
     const item = node('li')
-    item.append(node('strong', person.name + ' · ' + person.role), node('p', person.responsibility))
+    const info = node('div')
+    info.append(node('strong', person.name + ' · ' + person.role), node('p', person.responsibility))
+    item.append(avatarNode(person.name), info)
     return item
   }))
   byId('activity').replaceChildren(...activity.map(entry => {
-    const item = node('li')
-    item.append(node('strong', entry.name + ' · ' + entry.action + ' · ' + entry.title))
-    if (entry.note) item.append(node('p', entry.note))
+    const item = node('li', undefined, 'timeline-item')
+    item.dataset.action = entry.action
+    item.append(node('span', undefined, 'timeline-dot'))
+    const head = node('div', undefined, 'timeline-head')
+    head.append(avatarNode(entry.name), node('strong', entry.name + ' · ' + entry.action + ' · ' + entry.title))
+    item.append(head)
+    if (entry.note) item.append(node('p', entry.note, 'timeline-quote'))
     const time = node('time', displayActivityTime(entry.created_at))
     time.dateTime = entry.created_at
     item.append(time)
@@ -201,27 +253,43 @@ function renderTasks() {
   const filter = byId('task-filter').value
   const query = byId('task-search').value.trim().toLowerCase()
   const ownerNames = new Map(people.map(person => [person.id, person.name]))
+  const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())
   const matches = tasks.filter(task => {
     const statusMatch = !filter || (filter === 'mine' ? task.owner_id === actor.id : task.status === filter)
     return statusMatch && (task.title + ' ' + (ownerNames.get(task.owner_id) || '')).toLowerCase().includes(query)
   })
   byId('tasks').replaceChildren(...matches.map(task => {
     const row = node('tr')
-    const title = node('td')
+    const title = node('td', undefined, 'task-title-cell')
+    title.dataset.label = 'Task'
     title.append(node('strong', task.title))
     if (task.essential) {
-      title.append(node('small', task.owner_id ? 'Essential' : 'Essential · Needs owner', task.owner_id ? '' : 'essential-unassigned'))
+      const badges = node('div', undefined, 'task-badges')
+      const badge = node('span', undefined, 'essential-badge' + (task.owner_id ? '' : ' essential-unassigned'))
+      badge.append(svgIcon(['M13 2L3 14h9l-1 8 10-12h-9l1-8z']), node('span', task.owner_id ? 'Essential' : 'Essential · Needs owner'))
+      badges.append(badge)
+      title.append(badges)
     }
     const owner = node('td')
+    owner.dataset.label = 'Owner'
+    const ownerWrap = node('span', undefined, 'owner-cell')
     if (task.owner_id && ownerNames.has(task.owner_id)) {
-      owner.textContent = ownerNames.get(task.owner_id)
+      const name = ownerNames.get(task.owner_id)
+      ownerWrap.append(avatarNode(name), node('span', name))
     } else {
-      owner.append(node('span', 'Unassigned', 'pill unassigned'))
+      ownerWrap.append(node('span', '?', 'owner-unassigned-avatar'), node('span', 'Unassigned', 'unassigned-text'))
     }
-    const due = node('td', displayDay(task.due))
+    owner.append(ownerWrap)
+    const due = node('td')
+    due.dataset.label = 'Due'
+    const isOverdue = task.due < todayIso && task.status !== 'approved'
+    due.append(node('span', displayDay(task.due), isOverdue ? 'due-overdue' : ''))
+    if (isOverdue) due.append(node('span', 'overdue', 'overdue-tag'))
     const status = node('td')
+    status.dataset.label = 'Status'
     status.append(node('span', labels[task.status], 'pill ' + task.status))
     const details = node('td')
+    details.dataset.label = 'Action'
     const open = button('Open', () => showTask(task), 'quiet')
     open.setAttribute('aria-label', 'Open task ' + task.title)
     details.append(open)
@@ -306,15 +374,40 @@ function showTask(task) {
     ], 'Send feedback', values => api('tasks/' + task.id + '/review', { ...values, decision: 'changes' }))
   }
   if (canManage()) {
-    actionForm('Delete task', [
+    fields.append(button('Delete task', () => setupEditor(task.title, [
+      ...summary,
       node('p', 'Remove this task from the board? Readiness and task counts will update immediately.', 'task-meta'),
       field('Reason (optional)', 'reason', { type: 'textarea', max: 500, required: false })
-    ], 'Confirm delete', values => api('tasks/' + task.id + '/delete', values))
+    ], 'Confirm delete', values => api('tasks/' + task.id + '/delete', values)), 'danger'))
   }
 }
 
 function report(error) {
   byId('notice').textContent = error.message
+}
+
+const themeToggles = [...document.querySelectorAll('[data-theme-toggle]')]
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme
+  const isDark = theme === 'dark'
+  for (const btn of themeToggles) {
+    btn.setAttribute('aria-pressed', String(isDark))
+    btn.replaceChildren(
+      svgIcon(isDark
+        ? ['M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41', 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z']
+        : ['M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z'], 'btn-icon'),
+      node('span', isDark ? 'Light mode' : 'Dark mode')
+    )
+  }
+}
+const savedTheme = localStorage.getItem('clubdesk-theme')
+applyTheme(savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
+for (const btn of themeToggles) {
+  btn.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+    localStorage.setItem('clubdesk-theme', next)
+    applyTheme(next)
+  })
 }
 
 byId('login-form').addEventListener('submit', async event => {
@@ -469,12 +562,13 @@ function draftCard(draft) {
       })
       if (data.event.id === eventId) render(data)
       await loadActions()
-      item.remove()
+      item.classList.add('is-leaving')
+      setTimeout(() => item.remove(), 170)
     } catch (error) { status.textContent = error.message; accept.disabled = false }
   }, 'primary')
   const actionsRow = node('div', undefined, 'dialog-actions')
   actionsRow.append(button('Discard', () => item.remove()), accept)
-  item.append(node('p', '“' + draft.source + '”', 'task-meta'), flags, fieldsRow, essential, status, actionsRow)
+  item.append(node('p', '“' + draft.source + '”', 'draft-quote'), flags, fieldsRow, essential, status, actionsRow)
   return item
 }
 if (notesDialog && byId('import-notes')) {

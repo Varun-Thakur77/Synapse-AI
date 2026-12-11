@@ -176,7 +176,29 @@ Ask departments for five demos each. Dev is drafting the judging criteria. Depen
   - Renamed header button to **Planning assistant** (`#ask-ai`).
   - Added 4 quick-question buttons (`What is at risk?`, `What needs review?`, `What to do today?`, `Team workload`), free-text input, clickable task items (clicking opens that task's detail dialog), and the `"Based on this event's task data."` footer note.
 
-### H. Project Overview: Architecture, Roles, Routes & Tests
+### H. "Needs Your Action" Panel & Bug Fixes (`#7`, `#10`, `#12`)
+- **Backend (`GET /api/me/actions` in `src/planner.mjs`, `src/server.mjs`):**
+  - Added `myActions(actor)` computing actionable tasks across all non-deleted events:
+    - For all users: tasks assigned to `actor.id` with status `'open'` (`Assigned to you`), `'changes_requested'` (`Changes requested` + `feedback`), or `'blocked'` (`Blocked`).
+    - For managers (`Secretary`, `Event lead`): other members' `'submitted'` tasks (`Needs your review`) and unassigned `essential` tasks (`Needs an owner`).
+- **Frontend (`public/index.html`, `public/app.js`, `public/style.css`):**
+  - Added `#needs-action` panel above the event board with `#action-count` and `#action-badge` in the top bar; clicking an item switches to its event and opens its task dialog; shows tick icon + `"You're all caught up."` when count is `0`; refreshes after every mutation/draft approval.
+  - **Bug #7 (Empty events):** `openWorkspace()` checks `eventsCache.length` and renders `"No events yet."` (`#no-events`) with a **Create event** button for managers instead of crashing on `events[0].id`.
+  - **Bug #10 (Bodyless logout):** Removed `await readJson(request)` from `POST /api/logout` in `src/server.mjs` so bodyless `POST /api/logout` returns `200 { signedOut: true }` and clears the cookie.
+  - **Bug #12 (Modal cleanup):** `showLogin()` closes `#editor`, `#notes-dialog`, and `#assistant` if open.
+
+### I. Full UI Redesign, WCAG AA Contrast, Two-Panel Login & Light/Dark Mode (`public/index.html`, `public/style.css`, `public/app.js`)
+- **Two-Panel Login Screen (`#login`):**
+  - Desktop (`>= 900px`) split view: deep navy gradient left panel (`.login-cover`) with radial glows, `"Club Desk"` brand, headline `"Run your club events with less guesswork."`, 4 feature cards with inline SVG icons (`Meeting notes to tasks`, `Clear ownership`, `Honest readiness`, `Built-in review & activity`), and an inline SVG readiness preview illustration; right panel (`.login-panel`) with centered `.login-card`, `46px` inputs, `48px` primary Sign in button, and 3 equal-width demo account chips.
+- **Dashboard & Components:**
+  - Deep navy (`#0F1B3D`) sidebar with `#1D4ED8` active event highlight and `#93B4FF` left accent bar, sticky glass event header, circular `conic-gradient` Hero Readiness ring (`--pct`, `--ring-track: #D5DBE8`, green/red/indigo status colors, `"N days to event"` chip), 3 metric cards with SVG icons, deterministic 8-color initials avatars (`.avatar-c0`..`.avatar-c7`), status dot pills, `Essential` lightning badge, red `overdue` tag, vertical color-coded Activity timeline, stacked mobile task cards (`< 820px`), and bottom-sheet dialogs (`< 540px`).
+- **WCAG AA Color & Contrast:**
+  - Light theme palette (`#EEF1F7` bg, `#FFFFFF` surface, `#0B1220` ink `18.72:1`, `#334155` secondary `10.35:1`, `#5B6578` muted `5.87:1` / `5.19:1`, `#6B7488` placeholder `4.69:1`, `#1D4ED8` primary `6.70:1`, and all 6 status pills `6.37:1`–`8.40:1`).
+- **Light / Dark Mode Toggle:**
+  - Added synced `[data-theme-toggle]` buttons on both the **login page** (`.login-toolbar`) and **workspace top bar** (`#theme-toggle`) with sun/moon inline SVG icons, `:root[data-theme="dark"]` / `:root:not([data-theme="light"])` CSS variables, and `localStorage` (`clubdesk-theme`) persistence.
+- **Strict CSP Compliance:** Zero inline `style=""` attributes, `<style>` blocks, `innerHTML`, or external CDNs/fonts (only `style.setProperty('--pct', ...)` for the readiness ring).
+
+### J. Project Overview: Architecture, Roles, Routes & Tests
 - **Stack:** Node.js `>=22.13.0` (tested on `Node 26.15.0`), built-in `node:sqlite`, vanilla HTML/CSS/ES modules, zero npm dependencies.
 - **Demo Accounts (`<id>@club.test` / `clubdesk-demo`):**
   - Managers (`Secretary` / `Event lead`): `riya` (Secretary), `ananya` (Event lead).
@@ -184,19 +206,20 @@ Ask departments for five demos each. Dev is drafting the judging criteria. Depen
 - **Database Tables (`src/store.mjs`, `src/auth.mjs`):**
   - `events`, `people`, `tasks` (with `status` in `open | blocked | submitted | changes_requested | approved`, `feedback`, `deleted_at`, `deleted_by`), `activity`, `accounts`, `sessions`.
 - **API Endpoints (`src/server.mjs`):**
-  - `GET /api/session`, `POST /api/login`, `POST /api/logout`
+  - `GET /api/session`, `GET /api/me/actions`, `POST /api/login`, `POST /api/logout`
   - `GET /api/events`, `POST /api/events`, `GET /api/events/:id`, `POST /api/events/:id/tasks`
   - `POST /api/tasks/:id`, `POST /api/tasks/:id/submission`, `POST /api/tasks/:id/assignment`, `POST /api/tasks/:id/review`, `POST /api/tasks/:id/delete`
   - `POST /api/assistant`
 - **Automated Test Suite (`package.json` `"test": "node --test test/*.test.mjs"`):**
   - `npm.cmd run check` (`node src/check.cjs`): `Node 26.15.0` (passed)
-  - `npm.cmd test`: **44 / 44 tests passing** (`0` failed, `0` skipped) across 6 test files:
+  - `npm.cmd test`: **50 / 50 tests passing** (`0` failed, `0` skipped) across 7 test files:
     - `test/readiness-dates.test.mjs` — approved-only progress, zero-task events, blocked/unassigned/overdue essential tasks, all-approved `Ready`, non-essential blocked `In planning`, all 3 seeded events, IST vs UTC date formatting, DOM/CSS consistency.
     - `test/review.test.mjs` — non-manager `403`, self-review `403`, unassigned/non-submitted `409`, blank feedback `400`, `changes_requested` -> resubmit -> `approved` flow, legacy SQLite migration.
     - `test/assignment.test.mjs` — `createTask` with valid/invalid `ownerId`, non-manager `403`, assign/reassign/unassign, `409` on `submitted`/`approved`.
     - `test/delete.test.mjs` — non-manager `403`, unknown ID `404`, approved task `409`, soft delete updates readiness & `task_count`, `'deleted'` activity log, UTC `deleted_at`, re-delete `409`.
     - `test/importer.test.mjs` — rule-based `draftsFromNotes`, owner matching, essential keyword detection, non-task skipping, empty/random text handling, unassigned essential task creation, empty due `400`, HTML ID checks.
     - `test/assistant.test.mjs` — `risk`, `review`, `today`, `workload`, unknown question suggestions, soft-deleted task exclusion, `401` logged-out auth check, UI element checks.
+    - `test/actions.test.mjs` — `myActions` member/manager filtering, self-submitted exclusion, deleted exclusion, HTTP end-to-end `/api/me/actions` (`401`/`200`) and bodyless `POST /api/logout` (`200`), empty-events & dialog-close checks.
 
 ---
 
@@ -213,6 +236,7 @@ Ask departments for five demos each. Dev is drafting the judging criteria. Depen
   - Rule-based planning assistant (`POST /api/assistant`, `risk` / `review` / `today` / `workload`, clickable task items)
   - In-app **"Needs your action"** panel (`GET /api/me/actions`, header badge, `"You're all caught up."` empty state)
   - Bug fixes: `#7` empty events safe handling in `openWorkspace()`, `#10` bodyless `POST /api/logout`, `#12` closing `#assistant` and `#notes-dialog` in `showLogin()`
+  - Full UI redesign: two-panel feature-rich login with illustration, deep-navy sidebar, circular readiness ring, 8-color avatars, WCAG AA contrast, responsive mobile layout, and Light / Dark mode toggle on both login and workspace
 - **Not done on purpose:** rate limiting, shared demo password, HTTPS Origin handling, conflict radar.
 
 

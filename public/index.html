@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,189 +7,280 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" type="module"></script>
 </head>
-
 <body>
   <section id="login" class="login-layout" hidden>
     <div class="login-cover">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span> Club Desk</div>
-      <div>
-        <p class="eyebrow">Campus Circle · Event operations</p>
-        <h1>Know what’s ready<br>for event day.</h1>
-        <p>Plan events, see who owns the work, and follow submissions and blockers.</p>
+      <div class="login-cover-top">
+        <div class="cover-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4"/></svg>
+          </span>
+          <span>Club Desk</span>
+        </div>
+        <h1>Run your club events with less guesswork.</h1>
+        <p class="cover-sub">Plan, assign, review and track every task in one place.</p>
       </div>
-      <p class="cover-foot">Campus Circle · Events and volunteers</p>
+
+      <ul class="cover-features">
+        <li>
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></span>
+          <div><strong>Meeting notes to tasks</strong><p>Paste messy notes, review drafts, approve what matters.</p></div>
+        </li>
+        <li>
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <div><strong>Clear ownership</strong><p>Every task has an owner, and unassigned essentials get flagged.</p></div>
+        </li>
+        <li>
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <div><strong>Honest readiness</strong><p>Track real sign-offs and catch blocked essential tasks early.</p></div>
+        </li>
+        <li>
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <div><strong>Built-in review &amp; activity</strong><p>Request changes with feedback and follow every update in IST.</p></div>
+        </li>
+      </ul>
+
+      <div class="cover-illustration" aria-hidden="true">
+        <svg viewBox="0 0 360 110" fill="none">
+          <rect x="1" y="1" width="358" height="108" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.16)"/>
+          <circle cx="52" cy="55" r="28" stroke="rgba(255,255,255,0.18)" stroke-width="7"/>
+          <circle cx="52" cy="55" r="28" stroke="#4ADE80" stroke-width="7" stroke-dasharray="132 176" stroke-linecap="round" transform="rotate(-90 52 55)"/>
+          <text x="52" y="60" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="700">75%</text>
+          <rect x="100" y="24" width="120" height="10" rx="5" fill="rgba(255,255,255,0.85)"/>
+          <rect x="100" y="42" width="175" height="8" rx="4" fill="rgba(199,210,240,0.5)"/>
+          <rect x="100" y="64" width="70" height="22" rx="11" fill="rgba(74,222,128,0.2)" stroke="#4ADE80"/>
+          <text x="135" y="79" text-anchor="middle" fill="#4ADE80" font-size="10" font-weight="600">Approved</text>
+          <rect x="180" y="64" width="78" height="22" rx="11" fill="rgba(251,191,36,0.2)" stroke="#FBBF24"/>
+          <text x="219" y="79" text-anchor="middle" fill="#FBBF24" font-size="10" font-weight="600">In review</text>
+          <rect x="268" y="64" width="72" height="22" rx="11" fill="rgba(248,113,113,0.2)" stroke="#F87171"/>
+          <text x="304" y="79" text-anchor="middle" fill="#F87171" font-size="10" font-weight="600">1 Blocked</text>
+        </svg>
+      </div>
     </div>
+
     <div class="login-panel">
-      <div class="login-inner">
-        <h2>Sign in to Club Desk</h2>
-        <p>Use a club account to open the event workspace.</p>
+      <div class="login-toolbar">
+        <button class="ghost quiet" type="button" data-theme-toggle aria-label="Toggle color theme">Dark mode</button>
+      </div>
+      <div class="login-card">
+        <div class="login-brand">
+          <h2>Sign in to Club Desk</h2>
+          <p class="login-tagline">Use a club account to open your event workspace.</p>
+        </div>
         <form id="login-form">
-          <label>Email<input name="email" type="email" autocomplete="username" required></label>
-          <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+          <label>Email<input name="email" type="email" autocomplete="username" placeholder="you@club.test" required></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" placeholder="••••••••" required></label>
           <p id="login-error" class="error" role="alert"></p>
-          <button class="primary" type="submit">Sign in</button>
+          <button class="primary full-width" type="submit">Sign in</button>
         </form>
-        <div id="demo-accounts">
-          <h3>Try a demo account</h3>
-          <button type="button" data-account="riya">Secretary</button>
-          <button type="button" data-account="ananya">Event lead</button>
-          <button type="button" data-account="aditi">Team member</button>
+        <div class="login-divider"><span>or try a demo account</span></div>
+        <div id="demo-accounts" class="demo-chips">
+          <button type="button" data-account="riya"><span class="demo-avatar avatar-c0" aria-hidden="true">R</span>Secretary</button>
+          <button type="button" data-account="ananya"><span class="demo-avatar avatar-c1" aria-hidden="true">A</span>Event lead</button>
+          <button type="button" data-account="aditi"><span class="demo-avatar avatar-c2" aria-hidden="true">A</span>Team member</button>
         </div>
       </div>
     </div>
   </section>
+
   <div id="workspace" class="workspace" hidden>
     <aside class="sidebar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span> Club Desk</div>
-      <div class="org">Campus Circle</div>
-      <div class="event-nav">
-        <div class="side-heading">
-          <h2>Events</h2><button id="new-event" type="button" aria-label="New event" title="New event" hidden>+</button>
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4"/></svg>
+          </span>
+          <div><strong>Club Desk</strong><span class="org">Campus Circle</span></div>
         </div>
+      </div>
+      <div class="event-nav">
+        <div class="side-heading"><h2>Events</h2></div>
         <nav id="event-list" aria-label="Events"></nav>
       </div>
-      <div class="account">
-        <span class="avatar" id="avatar" aria-hidden="true"></span>
-        <div><strong id="account-name"></strong><small id="account-role"></small></div>
-        <button id="sign-out" type="button">Sign out</button>
+      <div class="sidebar-foot">
+        <button id="new-event" class="secondary full-width" type="button" aria-label="New event" hidden>+ New event</button>
+        <div class="account">
+          <span class="avatar" id="avatar" aria-hidden="true"></span>
+          <div class="account-info"><strong id="account-name"></strong><small id="account-role" class="role-pill"></small></div>
+          <button id="sign-out" class="ghost" type="button">Sign out</button>
+        </div>
       </div>
     </aside>
+
     <main class="main">
-      <div class="overline"><span>Workspace / Events <span id="action-badge" class="pill open" hidden></span></span><span id="event-date"></span></div>
+      <div class="overline">
+        <span class="breadcrumb">Workspace / Events <span id="action-badge" class="pill open" hidden></span></span>
+        <span class="overline-right">
+          <span id="event-date" class="date-chip"></span>
+          <button id="theme-toggle" class="ghost quiet" type="button" data-theme-toggle aria-label="Toggle color theme">Dark mode</button>
+        </span>
+      </div>
       <p id="notice" class="notice" role="status"></p>
-      <section id="needs-action" class="panel" hidden aria-labelledby="needs-action-heading">
+
+      <section id="needs-action" class="panel needs-action-card" hidden aria-labelledby="needs-action-heading">
         <div class="panel-top">
-          <h2 id="needs-action-heading">Needs your action</h2>
-          <span id="action-count" class="pill open"></span>
+          <div class="panel-title-row">
+            <h2 id="needs-action-heading">Needs your action</h2>
+            <span id="action-count" class="pill open"></span>
+          </div>
         </div>
         <ul id="action-list" class="records"></ul>
       </section>
-      <section id="no-events" class="panel empty" hidden></section>
+
+      <section id="no-events" class="panel empty-card" hidden></section>
+
       <section id="event-board" hidden aria-labelledby="event-title">
-        <header class="event-header">
-          <div>
-            <p id="event-status" class="pill"></p>
+        <header class="event-header glass-header">
+          <div class="event-title-wrap">
             <h1 id="event-title"></h1>
             <p id="goal"></p>
           </div>
           <div class="event-actions">
-            <button id="ask-ai" type="button" aria-haspopup="dialog">Planning assistant</button>
-            <button id="import-notes" type="button" aria-haspopup="dialog" hidden>Import notes</button>
+            <button id="import-notes" class="secondary" type="button" aria-haspopup="dialog" hidden>Import notes</button>
+            <button id="ask-ai" class="secondary" type="button" aria-haspopup="dialog"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Planning assistant</button>
             <button id="new-task" class="primary" type="button" hidden>+ Add task</button>
           </div>
         </header>
+
+        <section id="hero-readiness" class="hero-readiness panel" aria-label="Event readiness">
+          <div id="progress-ring" class="progress-ring" role="img" aria-label="Readiness percentage">
+            <div class="ring-center">
+              <strong id="progress"></strong>
+              <span class="ring-label">Ready</span>
+            </div>
+          </div>
+          <div class="hero-details">
+            <div class="hero-badges">
+              <p id="event-status" class="pill"></p>
+              <span id="days-chip" class="date-chip" hidden></span>
+            </div>
+            <span id="readiness-reason" class="readiness-reason"></span>
+            <progress id="progress-bar" max="100"></progress>
+          </div>
+        </section>
+
         <div class="metrics">
           <article class="metric">
-            <h2>Readiness</h2><strong id="progress"></strong><progress id="progress-bar" max="100"></progress><span
-              id="readiness-reason"></span>
+            <div class="metric-head">
+              <h2>Approved</h2>
+              <span class="metric-icon icon-approved" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></span>
+            </div>
+            <strong id="approved" class="metric-approved"></strong>
+            <span>Tasks signed off</span>
           </article>
           <article class="metric">
-            <h2>Approved</h2><strong id="approved"></strong><span>Tasks signed off</span>
+            <div class="metric-head">
+              <h2>Awaiting review</h2>
+              <span class="metric-icon icon-review" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            </div>
+            <strong id="review" class="metric-review"></strong>
+            <span>Submissions to check</span>
           </article>
           <article class="metric">
-            <h2>Awaiting review</h2><strong id="review"></strong><span>Submissions to check</span>
-          </article>
-          <article class="metric">
-            <h2>Blocked</h2><strong id="blocked"></strong><span>Tasks that need attention</span>
+            <div class="metric-head">
+              <h2>Blocked</h2>
+              <span class="metric-icon icon-blocked" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></span>
+            </div>
+            <strong id="blocked" class="metric-blocked"></strong>
+            <span>Tasks that need attention</span>
           </article>
         </div>
+
         <nav class="views" id="views" aria-label="Event views">
           <button type="button" data-view="board" aria-pressed="true">Task board</button>
           <button type="button" data-view="team" aria-pressed="false">Team</button>
           <button type="button" data-view="history" aria-pressed="false">Activity</button>
         </nav>
+
         <section id="board" class="panel" aria-labelledby="board-heading">
           <div class="panel-top">
             <h2 id="board-heading">Tasks</h2>
             <div class="filters">
-              <input id="task-search" type="search" placeholder="Search tasks" aria-label="Search tasks">
+              <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+                <input id="task-search" type="search" placeholder="Search tasks or owners" aria-label="Search tasks">
+              </div>
               <select id="task-filter" aria-label="Filter tasks">
-                <option value="">All statuses</option>
-                <option value="mine">My tasks</option>
-                <option value="open">Open</option>
-                <option value="blocked">Blocked</option>
-                <option value="submitted">Awaiting review</option>
-                <option value="changes_requested">Changes requested</option>
-                <option value="approved">Approved</option>
+                <option value="">All statuses</option><option value="mine">My tasks</option><option value="open">Open</option>
+                <option value="blocked">Blocked</option><option value="submitted">Awaiting review</option>
+                <option value="changes_requested">Changes requested</option><option value="approved">Approved</option>
               </select>
             </div>
           </div>
           <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Task</th>
-                  <th scope="col">Owner</th>
-                  <th scope="col">Due</th>
-                  <th scope="col">Status</th>
-                  <th scope="col"><span class="sr-only">Details</span></th>
-                </tr>
-              </thead>
+            <table class="task-table">
+              <thead><tr><th scope="col">Task</th><th scope="col">Owner</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Details</span></th></tr></thead>
               <tbody id="tasks"></tbody>
             </table>
           </div>
           <p id="empty" class="empty" hidden></p>
         </section>
+
         <section id="team" class="panel" hidden aria-labelledby="team-heading">
-          <div class="panel-top">
-            <h2 id="team-heading">Club team</h2>
-          </div>
-          <ul id="people" class="records"></ul>
+          <div class="panel-top"><h2 id="team-heading">Club team</h2></div>
+          <ul id="people" class="records team-list"></ul>
         </section>
+
         <section id="history" class="panel" hidden aria-labelledby="history-heading">
-          <div class="panel-top">
-            <h2 id="history-heading">Event activity</h2>
-          </div>
-          <ol id="activity" class="records"></ol>
+          <div class="panel-top"><h2 id="history-heading">Event activity</h2></div>
+          <ol id="activity" class="records timeline"></ol>
         </section>
       </section>
     </main>
   </div>
+
   <dialog id="assistant" aria-labelledby="assistant-title">
-    <form id="assistant-form">
+    <form id="assistant-form" class="dialog-shell">
       <div class="dialog-top">
         <h2 id="assistant-title">Planning assistant</h2>
-        <button id="close-assistant" type="button" aria-label="Close planning assistant">×</button>
+        <button id="close-assistant" class="icon-close" type="button" aria-label="Close planning assistant">×</button>
       </div>
-      <p id="assistant-context"></p>
-      <div id="assistant-prompts" class="assistant-prompts">
-        <button type="button" data-prompt="risk">What is at risk?</button>
-        <button type="button" data-prompt="review">What needs review?</button>
-        <button type="button" data-prompt="today">What to do today?</button>
-        <button type="button" data-prompt="workload">Team workload</button>
+      <div class="dialog-body">
+        <p id="assistant-context" class="task-meta"></p>
+        <div id="assistant-prompts" class="assistant-prompts">
+          <button type="button" data-prompt="risk">What is at risk?</button>
+          <button type="button" data-prompt="review">What needs review?</button>
+          <button type="button" data-prompt="today">What to do today?</button>
+          <button type="button" data-prompt="workload">Team workload</button>
+        </div>
+        <label>Ask a question<input id="assistant-question" type="text" maxlength="400" placeholder="Type risk, review, today, workload..." required></label>
+        <p class="error" id="assistant-status" role="status"></p>
+        <div id="assistant-answer" class="task-note" hidden></div>
+        <p id="assistant-note" class="task-meta" hidden>Based on this event's task data.</p>
       </div>
-      <label>Ask a question<input id="assistant-question" type="text" maxlength="400" placeholder="Type risk, review, today, workload..." required></label>
-      <p class="error" id="assistant-status" role="status"></p>
-      <div id="assistant-answer" class="task-note" hidden></div>
-      <p id="assistant-note" class="task-meta" hidden>Based on this event's task data.</p>
       <div class="dialog-actions"><button type="submit" class="primary">Ask assistant</button></div>
     </form>
   </dialog>
+
   <dialog id="notes-dialog" aria-labelledby="notes-title">
-    <form id="notes-form">
+    <form id="notes-form" class="dialog-shell">
       <div class="dialog-top">
         <h2 id="notes-title">Import meeting notes</h2>
-        <button id="close-notes" type="button" aria-label="Close import notes">×</button>
+        <button id="close-notes" class="icon-close" type="button" aria-label="Close import notes">×</button>
       </div>
-      <label>Meeting notes<textarea id="notes-text" rows="5"
-          placeholder="Paste meeting notes here..."></textarea></label>
+      <div class="dialog-body">
+        <label>Meeting notes<textarea id="notes-text" rows="5" placeholder="Paste raw meeting notes here..."></textarea></label>
+        <p id="notes-status" class="task-meta" role="status"></p>
+        <ul id="draft-list" class="records"></ul>
+      </div>
       <div class="dialog-actions">
         <button type="submit" class="primary">Find tasks</button>
       </div>
-      <p id="notes-status" class="task-meta" role="status"></p>
-      <ul id="draft-list" class="records"></ul>
     </form>
   </dialog>
+
   <dialog id="editor">
-    <form id="editor-form">
+    <form id="editor-form" class="dialog-shell">
       <div class="dialog-top">
-        <h2 id="editor-title"></h2><button id="close-editor" type="button" aria-label="Close dialog">×</button>
+        <h2 id="editor-title"></h2>
+        <button id="close-editor" class="icon-close" type="button" aria-label="Close dialog">×</button>
       </div>
-      <div id="editor-fields"></div>
-      <p id="editor-error" class="error" role="alert"></p>
+      <div class="dialog-body">
+        <div id="editor-fields"></div>
+        <p id="editor-error" class="error" role="alert"></p>
+      </div>
       <div class="dialog-actions" id="editor-actions"></div>
     </form>
   </dialog>
 </body>
-
 </html>
